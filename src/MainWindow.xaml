@@ -1,0 +1,483 @@
+<Window x:Class="MihomoManager.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="MiBox"
+        Icon="pack://application:,,,/Assets/app_icon.png"
+        Width="660" Height="540"
+        MinWidth="540" MinHeight="460"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource WindowBgBrush}"
+        Foreground="{DynamicResource TextPrimaryBrush}"
+        FontFamily="Microsoft YaHei UI"
+        UseLayoutRounding="True"
+        TextOptions.TextFormattingMode="Display"
+        TextOptions.TextRenderingMode="ClearType"
+        StateChanged="Window_StateChanged"
+        Closing="Window_Closing">
+
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="48"
+                      ResizeBorderThickness="6"
+                      CornerRadius="12"
+                      GlassFrameThickness="0"
+                      UseAeroCaptionButtons="False" />
+    </WindowChrome.WindowChrome>
+
+    <Border x:Name="RootBorder"
+            Background="{DynamicResource WindowBgBrush}"
+            BorderBrush="{DynamicResource BorderBrush}"
+            BorderThickness="1"
+            CornerRadius="12">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- Top Navigation Header (Seamless Chrome + Up-Down Layout) -->
+            <Border x:Name="HeaderBorder"
+                    Grid.Row="0"
+                    Background="{DynamicResource NavBgBrush}"
+                    BorderBrush="{DynamicResource BorderBrush}"
+                    BorderThickness="0,0,0,1"
+                    CornerRadius="12,12,0,0"
+                    Padding="20,12">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Top Row: Title, Status Pill & Window Caption Controls -->
+                    <DockPanel Grid.Row="0" LastChildFill="False" Margin="0,0,0,10">
+                        <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
+                            <Image Source="pack://application:,,,/Assets/app_icon.png"
+                                   Width="30" Height="30"
+                                   RenderOptions.BitmapScalingMode="HighQuality"
+                                   Margin="0,0,10,0" />
+                            <TextBlock Text="MiBox"
+                                       FontSize="16"
+                                       FontWeight="Bold"
+                                       VerticalAlignment="Center"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                        </StackPanel>
+
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Border x:Name="HeaderStatusPill"
+                                    CornerRadius="12"
+                                    Padding="10,4"
+                                    Margin="0,0,12,0"
+                                    VerticalAlignment="Center"
+                                    Background="{DynamicResource DangerBgBrush}">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Ellipse x:Name="HeaderStatusDot"
+                                             Width="7" Height="7"
+                                             Fill="{DynamicResource DangerTextBrush}"
+                                             Margin="0,0,6,0" />
+                                    <TextBlock x:Name="HeaderStatusText"
+                                               Text="已停止"
+                                               FontSize="12"
+                                               FontWeight="SemiBold"
+                                               Foreground="{DynamicResource DangerTextBrush}" />
+                                </StackPanel>
+                            </Border>
+
+                            <Button Content="&#xE921;" Style="{StaticResource CaptionButtonStyle}" ToolTip="最小化" Click="MinBtn_Click" />
+                            <Button x:Name="MaxBtn" Content="&#xE922;" Style="{StaticResource CaptionButtonStyle}" ToolTip="最大化" Click="MaxBtn_Click" Margin="2,0" />
+                            <Button Content="&#xE8BB;" Style="{StaticResource CaptionCloseButtonStyle}" ToolTip="关闭" Click="CloseBtn_Click" />
+                        </StackPanel>
+                    </DockPanel>
+
+                    <!-- Second Row: Horizontal Tabs (WrapPanel for narrow windows) -->
+                    <WrapPanel Grid.Row="1" Orientation="Horizontal">
+                        <RadioButton x:Name="TabOverview" Content="概览控制" Style="{StaticResource NavTabStyle}" IsChecked="True" Margin="0,0,6,0" Checked="NavTab_Checked" WindowChrome.IsHitTestVisibleInChrome="True" />
+                        <RadioButton x:Name="TabLogs" Content="运行日志" Style="{StaticResource NavTabStyle}" Margin="0,0,6,0" Checked="NavTab_Checked" WindowChrome.IsHitTestVisibleInChrome="True" />
+                        <RadioButton x:Name="TabConfig" Content="配置与路径" Style="{StaticResource NavTabStyle}" Margin="0,0,6,0" Checked="NavTab_Checked" WindowChrome.IsHitTestVisibleInChrome="True" />
+                        <RadioButton x:Name="TabSettings" Content="软件设置" Style="{StaticResource NavTabStyle}" Checked="NavTab_Checked" WindowChrome.IsHitTestVisibleInChrome="True" />
+                    </WrapPanel>
+                </Grid>
+            </Border>
+
+        <!-- Main Content Area -->
+        <Grid Grid.Row="1">
+            <!-- Page 1: Overview -->
+            <ScrollViewer x:Name="PanelOverview" VerticalScrollBarVisibility="Auto" Padding="20,16">
+                <StackPanel>
+                    <!-- Core Status Card -->
+                    <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,12">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <DockPanel Grid.Row="0" LastChildFill="False">
+                                <StackPanel DockPanel.Dock="Left">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="Mihomo 内核"
+                                                   FontSize="15"
+                                                   FontWeight="Bold"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}"
+                                                   VerticalAlignment="Center" />
+                                        <Border Background="{DynamicResource PillInfoBgBrush}"
+                                                CornerRadius="10"
+                                                Padding="8,2"
+                                                Margin="8,0,0,0"
+                                                VerticalAlignment="Center">
+                                            <TextBlock x:Name="CoreVersionText"
+                                                       Text="检测中..."
+                                                       FontSize="11"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource PillInfoTextBrush}" />
+                                        </Border>
+                                        <Border x:Name="ExternalTag"
+                                                Visibility="Collapsed"
+                                                Background="{DynamicResource WarnBgBrush}"
+                                                CornerRadius="10"
+                                                Padding="8,2"
+                                                Margin="6,0,0,0"
+                                                VerticalAlignment="Center">
+                                            <TextBlock Text="后台接管"
+                                                       FontSize="11"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource WarnTextBrush}" />
+                                        </Border>
+                                    </StackPanel>
+
+                                    <TextBlock x:Name="CoreMetaText"
+                                               Text="PID: -  ·  内存: -  ·  代理端口: 7890"
+                                               FontSize="12"
+                                               Foreground="{DynamicResource TextMutedBrush}"
+                                               Margin="0,6,0,0"
+                                               TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </DockPanel>
+
+                            <WrapPanel Grid.Row="1" Margin="0,14,0,0">
+                                <Button x:Name="StartStopBtn"
+                                        Content="启动内核"
+                                        Style="{StaticResource PrimaryButtonStyle}"
+                                        Margin="0,0,8,0"
+                                        Click="StartStopBtn_Click" />
+                                <Button x:Name="RestartBtn"
+                                        Content="重启内核"
+                                        Style="{StaticResource SecondaryButtonStyle}"
+                                        Margin="0,0,8,0"
+                                        Click="RestartBtn_Click" />
+                                <Button x:Name="ReloadBtn"
+                                        Content="重载配置"
+                                        Style="{StaticResource SecondaryButtonStyle}"
+                                        Click="ReloadBtn_Click" />
+                            </WrapPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- Quick Toggles (2 Columns Equal Height) -->
+                    <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <Border Grid.Column="0" Style="{StaticResource CardBorderStyle}">
+                            <DockPanel LastChildFill="False">
+                                <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE774;" FontSize="14" Foreground="{DynamicResource PrimaryBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                        <TextBlock Text="系统代理" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                    </StackPanel>
+                                    <TextBlock x:Name="SystemProxySubText" Text="127.0.0.1:7890" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" Margin="0,4,0,0" />
+                                </StackPanel>
+                                <CheckBox x:Name="SystemProxyToggle"
+                                          DockPanel.Dock="Right"
+                                          Style="{StaticResource ToggleSwitchStyle}"
+                                          VerticalAlignment="Center"
+                                          Click="SystemProxyToggle_Click" />
+                            </DockPanel>
+                        </Border>
+
+                        <Border Grid.Column="2" Style="{StaticResource CardBorderStyle}">
+                            <DockPanel LastChildFill="False">
+                                <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE72E;" FontSize="14" Foreground="{DynamicResource PrimaryBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                        <TextBlock Text="TUN 虚拟网卡" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                    </StackPanel>
+                                    <TextBlock Text="开启时按需请求管理员权限" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" Margin="0,4,0,0" />
+                                </StackPanel>
+                                <CheckBox x:Name="TunToggle"
+                                          DockPanel.Dock="Right"
+                                          Style="{StaticResource ToggleSwitchStyle}"
+                                          VerticalAlignment="Center"
+                                          Click="TunToggle_Click" />
+                            </DockPanel>
+                        </Border>
+                    </Grid>
+
+                    <!-- Quick Actions (WebUI + Edit YAML) -->
+                    <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <Button x:Name="OpenWebUiBtn"
+                                Grid.Column="0"
+                                Style="{StaticResource SecondaryButtonStyle}"
+                                Padding="16,14"
+                                Click="OpenWebUiBtn_Click">
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE8A7;" FontSize="15" Foreground="{DynamicResource PrimaryBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                <TextBlock Text="打开 WebUI" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+
+                        <Button x:Name="EditConfigBtn"
+                                Grid.Column="2"
+                                Style="{StaticResource SecondaryButtonStyle}"
+                                Padding="16,14"
+                                Click="EditConfigBtn_Click">
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE70F;" FontSize="15" Foreground="{DynamicResource PrimaryBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                <TextBlock Text="编辑配置 (YAML)" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+
+                    <!-- Autostart Status Card -->
+                    <Border Style="{StaticResource CardBorderStyle}">
+                        <DockPanel LastChildFill="False">
+                            <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center" MaxWidth="430">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE7E8;" FontSize="14" Foreground="{DynamicResource PrimaryBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                    <TextBlock Text="开机自启状态" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                </StackPanel>
+                                <TextBlock x:Name="AutostartOverviewText"
+                                           Text="正在检测..."
+                                           FontSize="12"
+                                           Foreground="{DynamicResource TextMutedBrush}"
+                                           Margin="0,4,0,0"
+                                           TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+
+                            <Button DockPanel.Dock="Right"
+                                    Content="管理"
+                                    Style="{StaticResource SecondaryButtonStyle}"
+                                    VerticalAlignment="Center"
+                                    Click="GoToSettingsAutostart_Click" />
+                        </DockPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- Page 2: Logs -->
+            <Grid x:Name="PanelLogs" Visibility="Collapsed" Margin="20,16">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <DockPanel Grid.Row="0" LastChildFill="False" Margin="0,0,0,10">
+                    <WrapPanel DockPanel.Dock="Left" Orientation="Horizontal">
+                        <RadioButton x:Name="LogFilterAll" Content="全部" Style="{StaticResource NavTabStyle}" IsChecked="True" Margin="0,0,6,0" Checked="LogFilter_Checked" />
+                        <RadioButton x:Name="LogFilterInfo" Content="Info" Style="{StaticResource NavTabStyle}" Margin="0,0,6,0" Checked="LogFilter_Checked" />
+                        <RadioButton x:Name="LogFilterWarn" Content="Warn" Style="{StaticResource NavTabStyle}" Margin="0,0,6,0" Checked="LogFilter_Checked" />
+                        <RadioButton x:Name="LogFilterError" Content="Error" Style="{StaticResource NavTabStyle}" Checked="LogFilter_Checked" />
+                    </WrapPanel>
+
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <Button x:Name="PauseLogBtn" Content="暂停滚动" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Click="PauseLogBtn_Click" />
+                        <Button Content="清空" Style="{StaticResource SecondaryButtonStyle}" Click="ClearLogBtn_Click" />
+                    </StackPanel>
+                </DockPanel>
+
+                <Border Grid.Row="1"
+                        Background="{DynamicResource SurfaceBrush}"
+                        BorderBrush="{DynamicResource BorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="12"
+                        Padding="8">
+                    <ListBox x:Name="LogListBox"
+                             Background="Transparent"
+                             BorderThickness="0"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             VirtualizingPanel.IsVirtualizing="True"
+                             VirtualizingPanel.VirtualizationMode="Recycling">
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem">
+                                <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                                <Setter Property="Padding" Value="6,3" />
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="ListBoxItem">
+                                            <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}" CornerRadius="4">
+                                                <ContentPresenter />
+                                            </Border>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </ListBox.ItemContainerStyle>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock FontFamily="Consolas, Microsoft YaHei UI" FontSize="12" TextWrapping="Wrap">
+                                    <Run Text="{Binding Time, Mode=OneWay}" Foreground="{DynamicResource TextMutedBrush}" />
+                                    <Run Text=" [" Foreground="{DynamicResource TextMutedBrush}" />
+                                    <Run Text="{Binding Level, Mode=OneWay}" Foreground="{Binding LevelColor, Mode=OneWay}" FontWeight="SemiBold" />
+                                    <Run Text="] " Foreground="{DynamicResource TextMutedBrush}" />
+                                    <Run Text="{Binding Message, Mode=OneWay}" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                </TextBlock>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Border>
+            </Grid>
+
+            <!-- Page 3: Config & Path -->
+            <ScrollViewer x:Name="PanelConfig" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Padding="20,16">
+                <StackPanel>
+                    <!-- Core Path & Update Card -->
+                    <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,12">
+                        <StackPanel>
+                            <DockPanel LastChildFill="False">
+                                <TextBlock Text="Mihomo 内核文件 (mihomo.exe)" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" DockPanel.Dock="Left" VerticalAlignment="Center" />
+                                <TextBlock x:Name="UpdateStatusText" Text="" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" DockPanel.Dock="Right" VerticalAlignment="Center" />
+                            </DockPanel>
+                            <TextBlock Text="默认自动识别软件同目录下的内核；检查更新仅拉取官方稳定正式版并下载到软件所在目录。"
+                                       FontSize="12" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,4,0,10" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="CorePathBox" Grid.Column="0" Style="{StaticResource RoundedTextBoxStyle}" IsReadOnly="True" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
+                                <Button Grid.Column="1" Content="浏览" Style="{StaticResource SecondaryButtonStyle}" Margin="8,0,0,0" Click="BrowseCoreBtn_Click" />
+                                <Button x:Name="CheckUpdateBtn" Grid.Column="2" Content="检查更新正式版" Style="{StaticResource PrimaryButtonStyle}" Margin="8,0,0,0" Click="CheckUpdateBtn_Click" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Config Path Card -->
+                    <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,12">
+                        <StackPanel>
+                            <TextBlock Text="配置文件 (config.yaml)" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                            <TextBlock Text="点击“用默认编辑器打开”修改后，回到概览页点“重载配置”即可热生效。"
+                                       FontSize="12" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,4,0,10" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="ConfigPathBox" Grid.Column="0" Style="{StaticResource RoundedTextBoxStyle}" IsReadOnly="True" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
+                                <Button Grid.Column="1" Content="浏览" Style="{StaticResource SecondaryButtonStyle}" Margin="8,0,0,0" Click="BrowseConfigBtn_Click" />
+                                <Button Grid.Column="2" Content="用默认编辑器打开" Style="{StaticResource SecondaryButtonStyle}" Margin="8,0,0,0" Click="EditConfigBtn_Click" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- WebUI URL Card -->
+                    <Border Style="{StaticResource CardBorderStyle}">
+                        <StackPanel>
+                            <TextBlock Text="WebUI 面板地址" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                            <TextBlock Text="填写一次你的 WebUI 访问地址并保存（如 http://127.0.0.1:9090/ui）。"
+                                       FontSize="12" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,4,0,10" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="WebUiUrlBox" Grid.Column="0" Style="{StaticResource RoundedTextBoxStyle}" />
+                                <Button Grid.Column="1" Content="保存" Style="{StaticResource PrimaryButtonStyle}" Margin="8,0,0,0" Click="SaveWebUiBtn_Click" />
+                                <Button Grid.Column="2" Content="测试打开" Style="{StaticResource SecondaryButtonStyle}" Margin="8,0,0,0" Click="OpenWebUiBtn_Click" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- Page 4: Settings -->
+            <ScrollViewer x:Name="PanelSettings" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Padding="20,16">
+                <StackPanel>
+                    <!-- Theme Card -->
+                    <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,12">
+                        <DockPanel LastChildFill="False">
+                            <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center">
+                                <TextBlock Text="界面主题配色" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                <TextBlock Text="参考主流 Mihomo 客户端设计的浅色 / 深色主题" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" Margin="0,4,0,0" />
+                            </StackPanel>
+                            <ComboBox x:Name="ThemeCombo"
+                                      DockPanel.Dock="Right"
+                                      Width="220"
+                                      Style="{StaticResource RoundedComboBoxStyle}"
+                                      VerticalAlignment="Center"
+                                      SelectionChanged="ThemeCombo_SelectionChanged">
+                                <ComboBoxItem Tag="nyanpasu" Content="Nyanpasu 霓虹靛 (默认)" />
+                                <ComboBoxItem Tag="verge" Content="Verge 极简白 (浅色)" />
+                                <ComboBoxItem Tag="party" Content="Party 深邃夜 (深色)" />
+                                <ComboBoxItem Tag="catppuccin" Content="Catppuccin 极客暗夜 (深色)" />
+                                <ComboBoxItem Tag="system" Content="跟随 Windows 系统" />
+                            </ComboBox>
+                        </DockPanel>
+                    </Border>
+
+                    <!-- Close Behavior Card -->
+                    <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,12">
+                        <DockPanel LastChildFill="False">
+                            <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center">
+                                <TextBlock Text="点击窗口右上角关闭时" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                <TextBlock Text="退出管理软件后，Mihomo 内核仍留在后台继续运行" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" Margin="0,4,0,0" />
+                            </StackPanel>
+                            <ComboBox x:Name="CloseBehaviorCombo"
+                                      DockPanel.Dock="Right"
+                                      Width="220"
+                                      Style="{StaticResource RoundedComboBoxStyle}"
+                                      VerticalAlignment="Center"
+                                      SelectionChanged="CloseBehaviorCombo_SelectionChanged">
+                                <ComboBoxItem Tag="tray" Content="最小化到系统托盘" />
+                                <ComboBoxItem Tag="exit" Content="直接退出软件" />
+                            </ComboBox>
+                        </DockPanel>
+                    </Border>
+
+                    <!-- Autostart Detection & Management Card -->
+                    <Border Style="{StaticResource CardBorderStyle}">
+                        <StackPanel>
+                            <DockPanel LastChildFill="False">
+                                <StackPanel DockPanel.Dock="Left">
+                                    <TextBlock Text="开机自启检测与管理" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                    <TextBlock Text="自动扫描 Windows 任务计划程序与注册表启动项，避免重复配置" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" Margin="0,4,0,0" />
+                                </StackPanel>
+                                <Button DockPanel.Dock="Right" Content="重新检测" Style="{StaticResource SecondaryButtonStyle}" VerticalAlignment="Top" Click="RefreshAutostartBtn_Click" />
+                            </DockPanel>
+
+                            <Border Background="{DynamicResource InputBgBrush}"
+                                    BorderBrush="{DynamicResource BorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="8"
+                                    Padding="12,10"
+                                    Margin="0,12,0,12">
+                                <TextBlock x:Name="AutostartDetailText"
+                                           Text="正在扫描..."
+                                           FontSize="12"
+                                           LineHeight="18"
+                                           Foreground="{DynamicResource TextPrimaryBrush}"
+                                           TextWrapping="Wrap" />
+                            </Border>
+
+                            <WrapPanel>
+                                <Button x:Name="EnableAutostartBtn" Content="启用任务计划开机自启" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,0" Click="EnableAutostartBtn_Click" />
+                                <Button x:Name="DisableAutostartBtn" Content="移除已检测的自启项" Style="{StaticResource SecondaryButtonStyle}" Click="DisableAutostartBtn_Click" />
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </Grid>
+    </Border>
+</Window>
