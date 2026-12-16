@@ -37,76 +37,127 @@ namespace MihomoManager.Services
 
         public static async Task<ReleaseCheckResult> CheckLatestStableAsync()
         {
+            string archKeyword = Environment.Is64BitOperatingSystem ? "windows-amd64" : "windows-386";
+
+            // 1. Try GitHub API first
             try
             {
-                using (var client = new HttpClient { Timeout = TimeSpan.FromSeconds(15) })
+                using (var client = new HttpClient { Timeout = TimeSpan.FromSeconds(12) })
                 {
-                    client.DefaultRequestHeaders.UserAgent.ParseAdd("MihomoManager/1.0");
-                    var json = await client.GetStringAsync(LatestReleaseApi);
-                    var ser = new JavaScriptSerializer();
-                    var root = ser.Deserialize<Dictionary<string, object>>(json);
-
-                    string tag = root.ContainsKey("tag_name") && root["tag_name"] != null ? root["tag_name"].ToString() : "";
-                    var assetsObj = root.ContainsKey("assets") ? root["assets"] as object[] : null;
-
-                    if (string.IsNullOrEmpty(tag) || assetsObj == null)
-                        return new ReleaseCheckResult { Ok = false, Error = "解析 GitHub Release 信息失败。" };
-
-                    string archKeyword = Environment.Is64BitOperatingSystem ? "windows-amd64" : "windows-386";
-                    string bestUrl = null;
-                    string bestName = null;
-
-                    foreach (var item in assetsObj)
+                    client.DefaultRequestHeaders.UserAgent.ParseAdd("MiBox/1.0");
+                    var resp = await client.GetAsync(LatestReleaseApi);
+                    if (resp.IsSuccessStatusCode)
                     {
-                        var asset = item as Dictionary<string, object>;
-                        if (asset == null) continue;
-                        string name = asset.ContainsKey("name") && asset["name"] != null ? asset["name"].ToString() : "";
-                        string url = asset.ContainsKey("browser_download_url") && asset["browser_download_url"] != null ? asset["browser_download_url"].ToString() : "";
+                        var json = await resp.Content.ReadAsStringAsync();
+                        var ser = new JavaScriptSerializer();
+                        var root = ser.Deserialize<Dictionary<string, object>>(json);
 
-                        if (name.StartsWith("mihomo-" + archKeyword + "-v", StringComparison.OrdinalIgnoreCase) &&
-                            name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) &&
-                            !name.Contains("compatible") &&
-                            !name.Contains("go"))
-                        {
-                            bestUrl = url;
-                            bestName = name;
-                            break;
-                        }
-                    }
+                        string tag = root.ContainsKey("tag_name") && root["tag_name"] != null ? root["tag_name"].ToString() : "";
+                        var assetsObj = root.ContainsKey("assets") ? root["assets"] as object[] : null;
 
-                    if (string.IsNullOrEmpty(bestUrl))
-                    {
-                        foreach (var item in assetsObj)
+                        if (!string.IsNullOrEmpty(tag) && assetsObj != null)
                         {
-                            var asset = item as Dictionary<string, object>;
-                            if (asset == null) continue;
-                            string name = asset.ContainsKey("name") && asset["name"] != null ? asset["name"].ToString() : "";
-                            string url = asset.ContainsKey("browser_download_url") && asset["browser_download_url"] != null ? asset["browser_download_url"].ToString() : "";
-                            if (name.Contains(archKeyword) && name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+                            var pairs = new List<KeyValuePair<string, string>>();
+                            foreach (var item in assetsObj)
                             {
-                                bestUrl = url;
-                                bestName = name;
-                                break;
+                                var asset = item as Dictionary<string, object>;
+                                if (asset == null) continue;
+                                string name = asset.ContainsKey("name") && asset["name"] != null ? asset["name"].ToString() : "";
+                                string url = asset.ContainsKey("browser_download_url") && asset["browser_download_url"] != null ? asset["browser_download_url"].ToString() : "";
+                                if (!string.IsNullOrEmpty(name) && !string.IsNullOrEmpty(url))
+                                    pairs.Add(new KeyValuePair<string, string>(name, url));
                             }
+                            var picked = PickBestAsset(tag, archKeyword, pairs);
+                            if (picked.Ok) return picked;
                         }
                     }
+                }
+            }
+            catch { }
 
-                    if (string.IsNullOrEmpty(bestUrl))
-                        return new ReleaseCheckResult { Ok = false, Error = "未找到适用于 " + archKeyword + " 的正式版压缩包。" };
+            // 2. Fallback to GitHub web release redirect + expanded_assets (zero API rate limit)
+            try
+            {
+                var handler = new HttpClientHandler { AllowAutoRedirect = true };
+                using (var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(15) })
+                {
+                    client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) MiBox/1.0");
+                    var resp = await client.GetAsync("https://github.com/MetaCubeX/mihomo/releases/latest");
+                    resp.EnsureSuccessStatusCode();
 
-                    return new ReleaseCheckResult
+                    string finalUrl = resp.RequestMessage.RequestUri.ToString();
+                    int tagIdx = finalUrl.LastIndexOf("/tag/", StringComparison.OrdinalIgnoreCase);
+                    if (tagIdx < 0)
+                        return new ReleaseCheckResult { Ok = false, Error = "无法从 GitHub 发布页解析最新版本号。" };
+
+                    string tag = finalUrl.Substring(tagIdx + 5).TrimEnd('/');
+                    string assetsHtml = await client.GetStringAsync("https://github.com/MetaCubeX/mihomo/releases/expanded_assets/" + tag);
+
+                    var pairs = new List<KeyValuePair<string, string>>();
+                    var matches = System.Text.RegularExpressions.Regex.Matches(
+                        assetsHtml,
+                        @"href=""(/MetaCubeX/mihomo/releases/download/[^""]+/([^""/]+\.zip))""",
+                        System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+                    foreach (System.Text.RegularExpressions.Match m in matches)
                     {
-                        Ok = true,
-                        LatestVersion = tag,
-                        DownloadUrl = bestUrl,
-                        AssetName = bestName
-                    };
+                        string relPath = m.Groups[1].Value;
+                        string fileName = m.Groups[2].Value;
+                        pairs.Add(new KeyValuePair<string, string>(fileName, "https://github.com" + relPath));
+                    }
+
+                    return PickBestAsset(tag, archKeyword, pairs);
                 }
             }
             catch (Exception ex)
             {
                 return new ReleaseCheckResult { Ok = false, Error = "检查更新失败：" + ex.Message };
             }
+        }
+
+        private static ReleaseCheckResult PickBestAsset(string tag, string archKeyword, List<KeyValuePair<string, string>> assets)
+        {
+            string bestUrl = null;
+            string bestName = null;
+
+            foreach (var kv in assets)
+            {
+                string name = kv.Key;
+                if (name.StartsWith("mihomo-" + archKeyword + "-v", StringComparison.OrdinalIgnoreCase) &&
+                    name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) &&
+                    !name.Contains("compatible") &&
+                    !name.Contains("go"))
+                {
+                    bestUrl = kv.Value;
+                    bestName = name;
+                    break;
+                }
+            }
+
+            if (string.IsNullOrEmpty(bestUrl))
+            {
+                foreach (var kv in assets)
+                {
+                    string name = kv.Key;
+                    if (name.Contains(archKeyword) && name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+                    {
+                        bestUrl = kv.Value;
+                        bestName = name;
+                        break;
+                    }
+                }
+            }
+
+            if (string.IsNullOrEmpty(bestUrl))
+                return new ReleaseCheckResult { Ok = false, Error = "未找到适用于 " + archKeyword + " 的正式版压缩包。" };
+
+            return new ReleaseCheckResult
+            {
+                Ok = true,
+                LatestVersion = tag,
+                DownloadUrl = bestUrl,
+                AssetName = bestName
+            };
         }
 
         public static async Task<UpdateInstallResult> DownloadAndInstallToAppDirAsync(
