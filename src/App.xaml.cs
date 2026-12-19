@@ -18,6 +18,21 @@ namespace MihomoManager
         {
             base.OnStartup(e);
 
+            if (e.Args != null)
+            {
+                foreach (var arg in e.Args)
+                {
+                    if (string.Equals(arg, "/start", StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(arg, "--start", StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(arg, "--start-core", StringComparison.OrdinalIgnoreCase))
+                    {
+                        RunSilentStartCore();
+                        Shutdown();
+                        return;
+                    }
+                }
+            }
+
             bool createdNew;
             _singleInstanceMutex = new Mutex(true, MutexName, out createdNew);
 
@@ -60,6 +75,38 @@ namespace MihomoManager
                     }
                 }
             });
+        }
+
+        private static void RunSilentStartCore()
+        {
+            try
+            {
+                var cfg = AppConfig.Load();
+                if (string.IsNullOrWhiteSpace(cfg.CorePath) || !System.IO.File.Exists(cfg.CorePath))
+                    return;
+                if (string.IsNullOrWhiteSpace(cfg.ConfigPath) || !System.IO.File.Exists(cfg.ConfigPath))
+                    return;
+
+                var mgr = new CoreManager();
+                var existing = mgr.FindRunningProcess(cfg.CorePath);
+                if (existing != null)
+                {
+                    existing.Dispose();
+                    return;
+                }
+
+                string workDir = System.IO.Path.GetDirectoryName(cfg.ConfigPath);
+                var psi = new System.Diagnostics.ProcessStartInfo
+                {
+                    FileName = cfg.CorePath,
+                    Arguments = string.Format("-d \"{0}\" -f \"{1}\"", workDir, cfg.ConfigPath),
+                    WorkingDirectory = workDir,
+                    UseShellExecute = false,
+                    CreateNoWindow = true
+                };
+                System.Diagnostics.Process.Start(psi);
+            }
+            catch { }
         }
 
         protected override void OnExit(ExitEventArgs e)

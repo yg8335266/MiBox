@@ -599,7 +599,7 @@ namespace MihomoManager
                 bool proceed = ConfirmDialog.ShowConfirm(
                     this,
                     "发现 Mihomo 官方正式版",
-                    string.Format("当前内核版本：{0}\n最新正式版：{1}\n\n确认后将自动停止当前内核，并将新版下载解压到软件所在目录：", currentVer, rel.LatestVersion),
+                    string.Format("当前内核版本：{0}\n最新正式版：{1}\n\n确认后将先下载新版到软件目录，随后自动停止内核完成替换并重启：", currentVer, rel.LatestVersion),
                     Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "mihomo.exe"),
                     "立即更新"
                 );
