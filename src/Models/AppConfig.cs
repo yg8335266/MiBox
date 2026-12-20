@@ -24,6 +24,11 @@ namespace MihomoManager.Models
 
         private static readonly string SettingsFile = Path.Combine(
             AppDomain.CurrentDomain.BaseDirectory,
+            "MiBox.config.json"
+        );
+
+        private static readonly string LegacySettingsFile = Path.Combine(
+            AppDomain.CurrentDomain.BaseDirectory,
             "MihomoManager.config.json"
         );
 
@@ -32,9 +37,13 @@ namespace MihomoManager.Models
             AppConfig cfg = null;
             try
             {
-                if (File.Exists(SettingsFile))
+                string fileToRead = File.Exists(SettingsFile)
+                    ? SettingsFile
+                    : (File.Exists(LegacySettingsFile) ? LegacySettingsFile : null);
+
+                if (fileToRead != null)
                 {
-                    var json = File.ReadAllText(SettingsFile);
+                    var json = File.ReadAllText(fileToRead);
                     var ser = new JavaScriptSerializer();
                     cfg = ser.Deserialize<AppConfig>(json);
                 }
