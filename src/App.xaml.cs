@@ -95,15 +95,34 @@ namespace MihomoManager
                     return;
                 }
 
+                var yamlInfo = YamlHelper.ReadInfo(cfg.ConfigPath);
                 string workDir = System.IO.Path.GetDirectoryName(cfg.ConfigPath);
-                var psi = new System.Diagnostics.ProcessStartInfo
+                string args = string.Format("-d \"{0}\" -f \"{1}\"", workDir, cfg.ConfigPath);
+
+                System.Diagnostics.ProcessStartInfo psi;
+                if (yamlInfo.TunEnabled && !CoreManager.IsCurrentProcessElevated())
                 {
-                    FileName = cfg.CorePath,
-                    Arguments = string.Format("-d \"{0}\" -f \"{1}\"", workDir, cfg.ConfigPath),
-                    WorkingDirectory = workDir,
-                    UseShellExecute = false,
-                    CreateNoWindow = true
-                };
+                    psi = new System.Diagnostics.ProcessStartInfo
+                    {
+                        FileName = cfg.CorePath,
+                        Arguments = args,
+                        WorkingDirectory = workDir,
+                        UseShellExecute = true,
+                        Verb = "runas",
+                        WindowStyle = System.Diagnostics.ProcessWindowStyle.Hidden
+                    };
+                }
+                else
+                {
+                    psi = new System.Diagnostics.ProcessStartInfo
+                    {
+                        FileName = cfg.CorePath,
+                        Arguments = args,
+                        WorkingDirectory = workDir,
+                        UseShellExecute = false,
+                        CreateNoWindow = true
+                    };
+                }
                 System.Diagnostics.Process.Start(psi);
             }
             catch { }
